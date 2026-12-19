@@ -14,6 +14,7 @@ public sealed class ModelLoader : IDisposable
 {
     private IntPtr World => Models.World;
     private string palette;
+    private WorldSky sky;
     private bool disposed;
     internal readonly ModelCache Models = new ModelCache();
     internal readonly Dictionary<uint, RGScriptedObject> ScriptedObjects = new Dictionary<uint, RGScriptedObject>();
@@ -77,6 +78,11 @@ public sealed class ModelLoader : IDisposable
             }
             if (!string.IsNullOrEmpty(terrainName))
                 scene.LoadTerrain(objects);
+
+            if (worldId < 0)
+                FFIWorldStore.TryFindWorldId(areaName, terrainName, paletteName, out worldId);
+            if (worldId >= 0 && FFIWorldStore.GetWorldList().TryGetValue(worldId, out var settings))
+                sky = WorldSky.Load(settings);
             return objects;
         }
         catch
@@ -119,6 +125,7 @@ public sealed class ModelLoader : IDisposable
     {
         if (disposed) return;
         disposed = true;
+        sky?.Dispose();
         if (World != IntPtr.Zero)
             RgpreBindings.CloseWorld(World);
         ScriptedObjects.Clear();
